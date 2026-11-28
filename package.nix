@@ -6,7 +6,6 @@
   buildGradleApplication,
   ffmpeg,
   patchelf,
-  removeReferencesTo,
   bzip2,
   brotli,
   freetype,
@@ -62,7 +61,6 @@
   (old: {
     nativeBuildInputs = old.nativeBuildInputs ++ [
       patchelf
-      removeReferencesTo
     ];
 
     buildInputs = old.buildInputs or [ ] ++ [
@@ -89,25 +87,16 @@
       done
     '';
 
-    # the copied JDK libraries will likely have RPATHs pointing into the graalvm store
+    # the copied JDK libraries will have RPATHs pointing into the graalvm store
     # replace them with $out/lib references
     postFixup = ''
-      rpath="$out/lib:${
-        lib.makeLibraryPath [
-          bzip2
-          brotli
-          freetype
-          libpng
-          zlib
-          stdenv.cc.cc.lib
-        ]
-      }"
+      rpath="$out/lib:${lib.makeLibraryPath [ bzip2 brotli freetype libpng zlib stdenv.cc.cc.lib ]}"
       for lib in $out/lib/*.so; do
         patchelf --set-rpath "$rpath" "$lib"
-        remove-references-to -t ${java} "$lib" || true
       done
 
       wrapProgram $out/bin/music-syncer-kotlin \
+        --add-flags "-Djava.awt.headless=true" \
         --prefix PATH : "${lib.getBin ffmpeg}/bin" \
         --prefix LD_LIBRARY_PATH : "$out/lib"
     '';
